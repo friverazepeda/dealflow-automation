@@ -1,0 +1,33 @@
+name: dealflow-automation
+description: Runs the dealflow automation pipeline via Telegram commands.
+
+commands:
+  - name: sync
+    description: Classify all pending rows then import to Airtable.
+    run: python run_pipeline.py --sync
+
+  - name: classify
+    description: Run AI classification only (writes J, K, L, N back to sheet).
+    run: python run_pipeline.py --classify
+
+  - name: import
+    description: Import classified rows to Airtable (skips classification).
+    run: python run_pipeline.py --import
+
+  - name: dry_run
+    description: Simulate classify + import with no writes.
+    run: python run_pipeline.py --sync --dry-run
+
+  - name: status
+    description: Show pending/classified/imported row counts.
+    run: python run_pipeline.py --status
+
+environment:
+  - AIRTABLE_PAT
+  - AIRTABLE_BASE_ID
+  - GEMINI_API_KEY
+  - GOOGLE_CREDENTIALS_PATH
+  - SHEET_ID
+  - SHEET_TAB_NAME
+  - TELEGRAM_BOT_TOKEN
+  - ALLOWED_TELEGRAM_IDS
