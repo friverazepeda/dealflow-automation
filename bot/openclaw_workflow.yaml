@@ -22,6 +22,15 @@ commands:
     description: Show pending/classified/imported row counts.
     run: python run_pipeline.py --status
 
+webhook:
+  start: uvicorn bot.webhook:app --host 0.0.0.0 --port 8000
+  endpoints:
+    - POST /sync    # classify + import
+    - POST /classify
+    - GET  /status
+    - POST /deploy  # git pull
+  auth: Authorization: Bearer $WEBHOOK_SECRET
+
 environment:
   - AIRTABLE_PAT
   - AIRTABLE_BASE_ID
@@ -31,3 +40,4 @@ environment:
   - SHEET_TAB_NAME
   - TELEGRAM_BOT_TOKEN
   - ALLOWED_TELEGRAM_IDS
+  - WEBHOOK_SECRET

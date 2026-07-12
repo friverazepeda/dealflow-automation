@@ -64,15 +64,15 @@ def patch_record(table, record_id, fields):
 def find_or_create_or_enrich(table, key_field, key_value, new_fields):
     """
     Find record by key field. If missing → create. If found → enrich empty fields only.
-    Returns record ID. Never overwrites existing Airtable data.
+    Returns (record_id, was_created). Never overwrites existing Airtable data.
     """
     record_id, existing = find_record(table, key_field, key_value)
     if not record_id:
-        return create_record(table, new_fields)
+        return create_record(table, new_fields), True
     patch = {
         k: v for k, v in new_fields.items()
         if v is not None and v != "" and v != []
         and not existing.get(k)
     }
     patch_record(table, record_id, patch)
-    return record_id
+    return record_id, False

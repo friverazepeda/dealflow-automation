@@ -6,7 +6,7 @@ import requests
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/"
-    f"gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    f"gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
 )
 
 _VERTICALS = (
@@ -62,7 +62,11 @@ def gemini_classify(system_instruction, prompt, max_tokens=20, max_retries=5):
     """Call Gemini with exponential backoff on 429. Returns cleaned text or None."""
     payload = {
         "contents": [{"parts": [{"text": f"{system_instruction}\n\n{prompt}"}]}],
-        "generationConfig": {"temperature": 0, "maxOutputTokens": max_tokens},
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": max_tokens,
+            "thinkingConfig": {"thinkingBudget": 0},
+        },
     }
     for attempt in range(max_retries):
         try:

@@ -10,9 +10,8 @@ from pipeline.gsheets import connect_sheet, get_pending_rows, write_back_success
 from pipeline.airtable import find_or_create_or_enrich
 
 
-_VALID_BUSINESS_MODELS = frozenset(
-    ["B2B", "B2C", "B2B2C", "Marketplace", "SaaS", "Consumer", "Hybrid"]
-)
+_VALID_BUSINESS_MODELS = frozenset(["B2B", "B2C", "B2B2C"])
+_VALID_ROUND_TYPES = frozenset(["Pre-Seed", "Seed", "Pre-Series A", "Series A"])
 
 _VALID_VERTICALS = frozenset([
     "Logistics and Supply Chain", "EdTech", "FinTech", "Enterprise SaaS",
@@ -129,7 +128,7 @@ def run_import(classify_result=None, dry_run=False):
             )
 
             # Company (parent of both Startup and Contact)
-            company_id = find_or_create_or_enrich(
+            company_id, _ = find_or_create_or_enrich(
                 "Company",
                 "Legal Name",
                 startup_name,
@@ -146,7 +145,7 @@ def run_import(classify_result=None, dry_run=False):
             contact_id = None
             email = clean_val(row.get("Email"))
             if email:
-                contact_id = find_or_create_or_enrich(
+                contact_id, contact_created = find_or_create_or_enrich(
                     "Contact",
                     "Email",
                     email,
@@ -161,11 +160,15 @@ def run_import(classify_result=None, dry_run=False):
                         "From Scraper": True,
                     },
                 )
+                if contact_created:
+                    result["contacts"]["created"] += 1
+                else:
+                    result["contacts"]["enriched"] += 1
             else:
                 result["contacts"]["skipped"] += 1
 
             # Startup
-            startup_id = find_or_create_or_enrich(
+            startup_id, startup_created = find_or_create_or_enrich(
                 "Startup",
                 "Legal Name",
                 startup_name,
@@ -181,18 +184,27 @@ def run_import(classify_result=None, dry_run=False):
                     "From Scraper": True,
                 },
             )
+            if startup_created:
+                result["startups"]["created"] += 1
+            else:
+                result["startups"]["enriched"] += 1
 
             # Deal Flow
             opp_name = f"{startup_name} - Prospect"
             deal_fields = {
                 "Opportunity Name": opp_name,
                 "Startup": [startup_id],
+                "Round Type": clean_val(row.get("Round Type")) if clean_val(row.get("Round Type")) in _VALID_ROUND_TYPES else None,
                 "Round Size": _as_number(clean_val(row.get("Round Size"))),
                 "Source": "Outbound",
                 "Stage": "Incoming",
                 "Status": "Evaluate",
             }
-            find_or_create_or_enrich("Deal Flow", "Opportunity Name", opp_name, deal_fields)
+            _, deal_created = find_or_create_or_enrich("Deal Flow", "Opportunity Name", opp_name, deal_fields)
+            if deal_created:
+                result["deals"]["created"] += 1
+            else:
+                result["deals"]["enriched"] += 1
 
             if not dry_run:
                 write_back_success(tab, row_idx)
